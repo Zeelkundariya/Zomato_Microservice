@@ -1,173 +1,88 @@
 const bcrypt = require("bcryptjs");
-
 const jwt = require("jsonwebtoken");
+const { pool } = require("../config/db");
 
-const {
-  pool
-} = require("../config/db");
-
-
-// REGISTER
-const register = async (
-  req,
-  res
-) => {
+// REGISTER RIDER
+const register = async (req, res) => {
   try {
-    const {
-      name,
-      email,
-      password
-    } = req.body;
+    const { name, email, password, phone } = req.body;
 
-    if (
-      !name ||
-      !email ||
-      !password
-    ) {
+    if (!name || !email || !password) {
       return res.status(400).json({
-        message:
-          "Name, email and password are required"
+        message: "Name, email and password are required"
       });
     }
 
-    const existingUser =
-      await pool.query(
-        `
-        SELECT id
-        FROM users
-        WHERE email = $1
-        `,
-        [email]
-      );
+    const existingRider = await pool.query(
+      `SELECT id FROM riders WHERE email = $1`,
+      [email]
+    );
 
-    if (
-      existingUser.rows.length > 0
-    ) {
+    if (existingRider.rows.length > 0) {
       return res.status(409).json({
-        message:
-          "Email already registered"
+        message: "Email already registered"
       });
     }
 
-    const hashedPassword =
-      await bcrypt.hash(
-        password,
-        10
-      );
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-    const result =
-      await pool.query(
-        `
-        INSERT INTO users
-        (name, email, password)
-
-        VALUES
-        ($1, $2, $3)
-
-        RETURNING
-        id,
-        name,
-        email,
-        created_at
-        `,
-        [
-          name,
-          email,
-          hashedPassword
-        ]
-      );
+    const result = await pool.query(
+      `
+      INSERT INTO riders (name, email, password, phone)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id, name, email, phone, status, created_at
+      `,
+      [name, email, hashedPassword, phone || null]
+    );
 
     res.status(201).json({
-      message:
-        "User registered successfully",
-
-      user:
-        result.rows[0]
+      message: "Rider registered successfully",
+      rider: result.rows[0]
     });
-
   } catch (error) {
     console.error(error);
-
-    res.status(500).json({
-      message: "Server error"
-    });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
-
-// LOGIN
-const login = async (
-  req,
-  res
-) => {
+// LOGIN RIDER
+const login = async (req, res) => {
   try {
-    const {
-      email,
-      password
-    } = req.body;
+    const { email, password } = req.body;
 
-    const result =
-      await pool.query(
-        `
-        SELECT *
-        FROM users
-        WHERE email = $1
-        `,
-        [email]
-      );
+    const result = await pool.query(
+      `SELECT * FROM riders WHERE email = $1`,
+      [email]
+    );
 
-    if (
-      result.rows.length === 0
-    ) {
+    if (result.rows.length === 0) {
       return res.status(401).json({
-        message:
-          "Invalid email or password"
+        message: "Invalid email or password"
       });
     }
 
-    const user =
-      result.rows[0];
+    const rider = result.rows[0];
 
-    const passwordMatch =
-      await bcrypt.compare(
-        password,
-        user.password
-      );
-
+    const passwordMatch = await bcrypt.compare(password, rider.password);
     if (!passwordMatch) {
       return res.status(401).json({
-        message:
-          "Invalid email or password"
+        message: "Invalid email or password"
       });
     }
 
-    const token =
-      jwt.sign(
-        {
-          id: user.id,
-          email: user.email
-        },
-
-        process.env.JWT_SECRET,
-
-        {
-          expiresIn: "1d"
-        }
-      );
+    const token = jwt.sign(
+      { id: rider.id, email: rider.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
     res.json({
-      message:
-        "Login successful",
-
+      message: "Login successful",
       token
     });
-
   } catch (error) {
     console.error(error);
-
-    res.status(500).json({
-      message: "Server error"
-    });
+    res.status(500).json({ message: "Server error" });
   }
 };
 
