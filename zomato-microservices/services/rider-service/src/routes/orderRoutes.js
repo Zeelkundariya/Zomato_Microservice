@@ -1,38 +1,21 @@
 const express = require("express");
 
-const auth =
-  require("../middleware/auth");
+const auth = require("../middleware/auth");
 
 const {
-  createOrder,
   getOrders,
   getOrderById,
-  cancelOrder
+  acceptOrder,
+  deliverOrder
 } = require("../controllers/orderController");
 
-const router =
-  express.Router();
+const router = express.Router();
 
 router.use(auth);
 
-router.post(
-  "/",
-  createOrder
-);
-
-router.get(
-  "/",
-  getOrders
-);
-
-router.get(
-  "/:id",
-  getOrderById
-);
-
-router.patch(
-  "/:id/cancel",
-  cancelOrder
-);
+router.get("/", getOrders);
+router.get("/:id", getOrderById);
+router.patch("/:id/accept", acceptOrder);
+router.patch("/:id/deliver", deliverOrder);
 
 module.exports = router;

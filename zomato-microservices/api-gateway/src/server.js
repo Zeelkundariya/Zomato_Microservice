@@ -21,6 +21,7 @@ app.get("/health", (req, res) => {
 
 const USER_ORDER_SERVICE_URL = process.env.USER_ORDER_SERVICE_URL || "http://localhost:5001";
 const RESTAURANT_SERVICE_URL = process.env.RESTAURANT_SERVICE_URL || "http://localhost:5002";
+const RIDER_SERVICE_URL = process.env.RIDER_SERVICE_URL || "http://localhost:5003";
 
 // User + Auth Service
 app.use(
@@ -45,6 +46,15 @@ app.use(
   "/api/restaurants",
   createProxyMiddleware({
     target: `${RESTAURANT_SERVICE_URL}/api/restaurants`,
+    changeOrigin: true
+  })
+);
+
+// Rider Service
+app.use(
+  "/api/riders",
+  createProxyMiddleware({
+    target: `${RIDER_SERVICE_URL}/api/riders`,
     changeOrigin: true
   })
 );
